@@ -18,6 +18,7 @@ class OrderAdded:
 class OrderCancelled:
     order_id: str
     reason: str
+    cancelled_shares: int = 0
 
 
 @dataclass
@@ -27,6 +28,7 @@ class OrderExecuted:
     price: int
     quantity: int
     match_id: int
+    aggressor_side: str = 'B'
 
 
 @dataclass

@@ -122,8 +122,8 @@ class OUCHClient:
             duration: How long to listen for messages (in seconds)
         """
         assert self._reader is not None
-        deadline = asyncio.get_event_loop().time() + duration
-        while asyncio.get_event_loop().time() < deadline:
+        deadline = asyncio.get_running_loop().time() + duration
+        while asyncio.get_running_loop().time() < deadline:
             try:
                 type_byte = await asyncio.wait_for(
                     self._reader.readexactly(1), timeout=0.1
@@ -133,9 +133,10 @@ class OUCHClient:
             except asyncio.IncompleteReadError:
                 break
 
-            remaining = _INBOUND_SIZES.get(type_byte, 0)
-            if remaining == 0:
-                continue
+            remaining = _INBOUND_SIZES.get(type_byte)
+            if remaining is None:
+                logger.warning("Unknown OUCH type %r — closing connection", type_byte)
+                break
             payload = await self._reader.readexactly(remaining)
             self._handle_inbound(type_byte, payload)
 

@@ -53,8 +53,6 @@ async def main(simulate: bool, display: bool) -> None:
         await asyncio.sleep(0.2)
         tasks.append(asyncio.create_task(sim.run(duration=15.0), name='simulator'))
 
-    loop = asyncio.get_event_loop()
-
     def _shutdown(signum, frame):
         logger.info("Received signal %d, shutting down...", signum)
         for task in tasks:

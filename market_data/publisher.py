@@ -87,7 +87,7 @@ class ITCHPublisher:
         self._send(pack_trade(
             timestamp=time.time_ns(),
             match_id=evt.match_id,
-            side=b'B',
+            side=evt.aggressor_side.encode(),
             shares=evt.quantity,
             symbol=b'        ',
             price=evt.price,
@@ -98,7 +98,7 @@ class ITCHPublisher:
         self._send(pack_order_cancelled(
             timestamp=time.time_ns(),
             order_ref=order_ref,
-            cancelled_shares=0,
+            cancelled_shares=evt.cancelled_shares,
         ))
 
     def _on_order_replaced(self, evt: OrderReplaced) -> None:

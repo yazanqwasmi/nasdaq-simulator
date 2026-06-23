@@ -100,13 +100,15 @@ class ITCHListener:
 
     async def run(self) -> None:
         sock = self._make_socket()
-        loop = asyncio.get_event_loop()
+        loop = asyncio.get_running_loop()
         logger.info("ITCH listener joined %s:%d", self._mcast_group, self._port)
 
         while True:
             try:
                 data = await loop.sock_recv(sock, 65535)
                 self._handle_datagram(data)
+            except asyncio.CancelledError:
+                raise
             except (struct.error, OSError) as exc:
                 logger.error("ITCH listener error: %s", exc)
                 await asyncio.sleep(0.01)

@@ -3,8 +3,6 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
-from typing import Optional
-
 from core.events import EventBus, OrderReplaced
 from core.models import Order
 from core.order_book import OrderBook
@@ -15,14 +13,6 @@ from gateway.ouch import (
 )
 
 logger = logging.getLogger(__name__)
-
-_ORDER_REF_COUNTER = 0
-
-
-def _next_order_ref() -> int:
-    global _ORDER_REF_COUNTER
-    _ORDER_REF_COUNTER += 1
-    return _ORDER_REF_COUNTER
 
 
 class ClientSession:
@@ -40,6 +30,7 @@ class ClientSession:
         self.addr = writer.get_extra_info('peername')
         self.order_book = order_book
         self.event_bus = event_bus
+        self._order_ref_counter: int = 0
         # token (bytes) -> order_id (str)
         self.token_to_order_id: dict[bytes, str] = {}
 
@@ -93,7 +84,8 @@ class ClientSession:
             await self.writer.drain()
             return
 
-        order_ref = _next_order_ref()
+        self._order_ref_counter += 1
+        order_ref = self._order_ref_counter
         order_id = str(order_ref)
         self.token_to_order_id[token] = order_id
 

@@ -72,7 +72,7 @@ class MarketSimulator:
 
         self._active_orders[participant_id] = []
         delay = 1.0 / self.order_rate
-        deadline = asyncio.get_event_loop().time() + duration
+        deadline = asyncio.get_running_loop().time() + duration
 
         # Start reading responses in background
         reader_task = asyncio.create_task(
@@ -80,7 +80,7 @@ class MarketSimulator:
         )
 
         order_counter = 0
-        while asyncio.get_event_loop().time() < deadline:
+        while asyncio.get_running_loop().time() < deadline:
             roll = random.random()
             active = self._active_orders[participant_id]
 
@@ -98,7 +98,8 @@ class MarketSimulator:
                 qty = random.randint(10, 500)
                 await client.enter_order(token, side, qty, 'AAPL', price)
                 active.append(token)
-                self._stats.total_orders += 1
+                async with self._stats_lock:
+                    self._stats.total_orders += 1
                 order_counter += 1
 
             elif roll < 0.90:
@@ -113,7 +114,8 @@ class MarketSimulator:
                 qty = random.randint(10, 200)
                 await client.enter_order(token, side, qty, 'AAPL', price)
                 active.append(token)
-                self._stats.total_orders += 1
+                async with self._stats_lock:
+                    self._stats.total_orders += 1
                 order_counter += 1
 
             else:

@@ -1,7 +1,6 @@
 """Price-time priority matching engine backed by SortedDict."""
 from __future__ import annotations
 import time
-from collections import deque
 from typing import Optional
 
 from sortedcontainers import SortedDict
@@ -48,15 +47,14 @@ class OrderBook:
 
         if order.remaining > 0:
             self._rest_order(order)
-
-        self._event_bus.publish(OrderAdded(
-            order_id=order.order_id,
-            side=order.side,
-            price=order.price,
-            quantity=order.quantity,
-            timestamp=order.timestamp,
-            symbol=order.symbol,
-        ))
+            self._event_bus.publish(OrderAdded(
+                order_id=order.order_id,
+                side=order.side,
+                price=order.price,
+                quantity=order.quantity,
+                timestamp=order.timestamp,
+                symbol=order.symbol,
+            ))
         return trades
 
     def cancel_order(self, order_id: str) -> bool:
@@ -65,7 +63,7 @@ class OrderBook:
         if order is None:
             return False
         self._remove_from_level(order)
-        self._event_bus.publish(OrderCancelled(order_id=order_id, reason='user'))
+        self._event_bus.publish(OrderCancelled(order_id=order_id, reason='user', cancelled_shares=order.remaining))
         return True
 
     def replace_order(
@@ -80,7 +78,8 @@ class OrderBook:
         if old_order is None:
             return False, []
 
-        new_id = f"{order_id}_r{time.time_ns()}"
+        ts = time.time_ns()
+        new_id = f"{order_id}_r{ts}"
         new_order = Order(
             order_id=new_id,
             token=old_order.token,
@@ -88,7 +87,7 @@ class OrderBook:
             price=new_price,
             quantity=new_qty,
             filled=0,
-            timestamp=time.time_ns(),
+            timestamp=ts,
             symbol=old_order.symbol,
         )
 
@@ -199,6 +198,7 @@ class OrderBook:
                 price=passive.price,
                 quantity=fill_qty,
                 match_id=self._match_counter,
+                aggressor_side=aggressor.side,
             ))
 
             if passive.remaining == 0:
