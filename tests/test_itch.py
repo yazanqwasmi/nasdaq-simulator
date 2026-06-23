@@ -1,10 +1,13 @@
 """Tests for ITCH 5.0 binary serialization."""
 import struct
+from unittest.mock import MagicMock
 from market_data.itch import (
     pack_system_event, pack_add_order, pack_order_executed,
     pack_order_cancelled, pack_order_replaced, pack_trade,
     ITCH_MESSAGE_SIZES,
 )
+from core.events import EventBus, OrderAdded, OrderExecuted, OrderCancelled, OrderReplaced
+from market_data.publisher import ITCHPublisher
 
 
 def _unpack_length_prefix(data: bytes) -> tuple[int, bytes]:
@@ -70,3 +73,54 @@ class TestMessageSizes:
         assert pack_order_cancelled(0, 1, 50)[2:3] == b'X'
         assert pack_order_replaced(0, 1, 2, 100, 0)[2:3] == b'U'
         assert pack_trade(0, 7, b'B', 100, b'AAPL    ', 0)[2:3] == b'P'
+
+
+def _make_publisher() -> tuple[ITCHPublisher, list[bytes]]:
+    """Return a publisher with a mock socket that captures sent payloads."""
+    bus = EventBus()
+    pub = ITCHPublisher(event_bus=bus)
+    sent: list[bytes] = []
+
+    mock_sock = MagicMock()
+    mock_sock.sendto = lambda data, addr: sent.append(data)
+    pub._sock = mock_sock
+    pub._started = True
+
+    # Subscribe manually
+    bus.subscribe(OrderAdded, pub._on_order_added)
+    bus.subscribe(OrderExecuted, pub._on_order_executed)
+    bus.subscribe(OrderCancelled, pub._on_order_cancelled)
+    bus.subscribe(OrderReplaced, pub._on_order_replaced)
+
+    return pub, sent
+
+
+def test_sequence_numbers_increment():
+    pub, sent = _make_publisher()
+    bus = pub._event_bus
+
+    bus.publish(OrderAdded(order_id='1', side='B', price=1851500, quantity=100, timestamp=0))
+    bus.publish(OrderAdded(order_id='2', side='S', price=1852000, quantity=50, timestamp=0))
+
+    assert len(sent) == 2
+    seq1 = struct.unpack('>Q', sent[0][:8])[0]
+    seq2 = struct.unpack('>Q', sent[1][:8])[0]
+    assert seq2 == seq1 + 1
+
+
+def test_udp_payload_structure():
+    """Each UDP datagram = seq_no(8) + length(2) + itch_payload."""
+    pub, sent = _make_publisher()
+    pub._event_bus.publish(
+        OrderAdded(order_id='42', side='B', price=1851500, quantity=100, timestamp=999)
+    )
+    assert len(sent) == 1
+    data = sent[0]
+    # First 8 bytes: sequence number
+    seq = struct.unpack('>Q', data[:8])[0]
+    assert seq >= 1
+    # Next 2 bytes: ITCH message length
+    length = struct.unpack('>H', data[8:10])[0]
+    # Remaining: ITCH message of declared length
+    assert len(data[10:]) == length
+    assert data[10:11] == b'A'  # Add Order type
