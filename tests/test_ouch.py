@@ -94,3 +94,22 @@ class TestFraming:
     def test_replace_order_remaining_bytes(self):
         # 14+14+4+4 = 36
         assert INBOUND_SIZES[b'U'] == 36
+
+
+class TestFramingConcatenated:
+    def test_parse_two_messages_in_sequence(self):
+        """Simulate reading two Enter Order messages back-to-back."""
+        token1 = _pad_token('ORDER001')
+        token2 = _pad_token('ORDER002')
+        msg1 = struct.pack('>14scI8sII', token1, b'B', 100, _pad_symbol('AAPL'), 1851500, 0)
+        msg2 = struct.pack('>14scI8sII', token2, b'S', 200, _pad_symbol('MSFT'), 2000000, 0)
+        buffer = msg1 + msg2
+
+        # Simulate the framing: first read 35 bytes for msg1
+        parsed1 = parse_enter_order(buffer[:35])
+        parsed2 = parse_enter_order(buffer[35:70])
+
+        assert parsed1.token == token1
+        assert parsed2.token == token2
+        assert parsed1.side == b'B'
+        assert parsed2.side == b'S'
