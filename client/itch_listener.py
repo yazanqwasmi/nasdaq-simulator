@@ -53,10 +53,14 @@ class LocalBook:
         self.execute(ref, qty)
 
     def replace(self, old_ref: int, new_ref: int, qty: int, price: int) -> None:
-        if old_ref in self._orders:
-            _, _, side = self._orders.pop(old_ref)
-            old_price, old_qty, _ = self._orders.get(old_ref, (price, 0, side))
-            self.add(new_ref, side.encode(), qty, price)
+        if old_ref not in self._orders:
+            return
+        old_price, old_qty, side = self._orders.pop(old_ref)
+        if side == 'B':
+            self._bids[old_price] = max(0, self._bids.get(old_price, 0) - old_qty)
+        else:
+            self._asks[old_price] = max(0, self._asks.get(old_price, 0) - old_qty)
+        self.add(new_ref, side.encode(), qty, price)
 
     def top_bids(self, n: int = 5) -> list[tuple[int, int]]:
         return sorted(
@@ -103,7 +107,7 @@ class ITCHListener:
             try:
                 data = await loop.sock_recv(sock, 65535)
                 self._handle_datagram(data)
-            except Exception as exc:
+            except (struct.error, OSError) as exc:
                 logger.error("ITCH listener error: %s", exc)
                 await asyncio.sleep(0.01)
 

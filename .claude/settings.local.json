@@ -1,0 +1,31 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(sed -i '' 's/- \\\\[ \\\\] Task 1:/- [x] Task 1:/' .superpowers/sdd/progress.md)",
+      "Bash(echo \"Task 1: complete \\(commits INITIAL..ef8cff7, review clean\\)\")",
+      "Bash(pytest tests/test_order_book.py -v)",
+      "Bash(/Users/yazanqwasmi/.claude/plugins/cache/claude-plugins-official/superpowers/6.0.3/skills/subagent-driven-development/scripts/review-package ef8cff7 *)",
+      "Bash($SKILLS_DIR/scripts/task-brief $PLAN *)",
+      "Bash(pytest tests/test_order_book.py::test_eventbus_delivers_to_subscriber -v)",
+      "Bash(pytest tests/test_order_book.py -k \"eventbus\" -v)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(/Users/yazanqwasmi/.claude/plugins/cache/claude-plugins-official/superpowers/6.0.3/skills/subagent-driven-development/scripts/review-package cbaef7d *)",
+      "Bash(python -m pytest tests/test_order_book.py -k \"book\" -v)",
+      "Bash(python3 -m pytest tests/test_order_book.py -k \"book\" -v)",
+      "Bash(python3 -m pytest tests/test_order_book.py -v)",
+      "Bash(/Users/yazanqwasmi/.claude/plugins/cache/claude-plugins-official/superpowers/6.0.3/skills/subagent-driven-development/scripts/review-package ab42b04 *)",
+      "Bash(python -m pytest tests/test_ouch.py -v)",
+      "Bash(python3 -m pytest tests/test_ouch.py -v)",
+      "Bash(python3 -m pytest tests/test_ouch.py -v --tb=short)",
+      "Bash(/Users/yazanqwasmi/.claude/plugins/cache/claude-plugins-official/superpowers/6.0.3/skills/subagent-driven-development/scripts/review-package cfa2177 *)",
+      "Bash(python -c ' *)",
+      "Bash(python3 -c ' *)",
+      "Bash(/Users/yazanqwasmi/.claude/plugins/cache/claude-plugins-official/superpowers/6.0.3/skills/subagent-driven-development/scripts/review-package 5697efb HEAD)",
+      "Bash(/Users/yazanqwasmi/.claude/plugins/cache/claude-plugins-official/superpowers/6.0.3/skills/subagent-driven-development/scripts/review-package 8cd0950 HEAD)",
+      "Bash(python3)",
+      "Bash(python -m pytest tests/test_itch.py -v)",
+      "Bash(/Users/yazanqwasmi/.claude/plugins/cache/claude-plugins-official/superpowers/6.0.3/skills/subagent-driven-development/scripts/review-package 1161073 HEAD)"
+    ]
+  }
+}
