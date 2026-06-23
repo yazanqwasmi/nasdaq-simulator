@@ -11,6 +11,7 @@ class OrderAdded:
     price: int
     quantity: int
     timestamp: int
+    symbol: str = ''
 
 
 @dataclass
