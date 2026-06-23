@@ -7,7 +7,6 @@ from __future__ import annotations
 import asyncio
 import logging
 import random
-import time
 from dataclasses import dataclass, field
 
 from client.ouch_client import OUCHClient
@@ -46,6 +45,7 @@ class MarketSimulator:
         self._host = host
         self._port = port
         self._stats = SimStats()
+        self._stats_lock = asyncio.Lock()
         # participant_id -> list of active tokens
         self._active_orders: dict[int, list[str]] = {}
 
@@ -91,7 +91,7 @@ class MarketSimulator:
                 if side == 'B':
                     price = max(1, self._mid_price - abs(offset))
                 else:
-                    price = self._mid_price + abs(offset)
+                    price = max(1, self._mid_price + abs(offset))
                 # Snap to $0.01 grid
                 price = (price // 100) * 100
                 token = f"P{participant_id:02d}O{order_counter:05d}"
@@ -126,6 +126,12 @@ class MarketSimulator:
 
         reader_task.cancel()
         await client.disconnect()
+
+        # Collect fills from this participant and update shared stats
+        async with self._stats_lock:
+            for fill in client._fills:
+                self._stats.fill_prices.append(fill['price'])
+                self._stats.total_fills += fill['qty']
 
     def _vwap(self) -> float:
         prices = self._stats.fill_prices
